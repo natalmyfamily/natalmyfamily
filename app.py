@@ -243,7 +243,7 @@ def montar_mensagem(dias_restantes: int, nome_usuario: str, amigo_secreto: str |
         return (
             f"Faltam {dias_restantes} dias para o Natal na Casa da Cibele.\n"
             f"A contagem oficial começa em {(DATA_NATAL - timedelta(days=7)).strftime('%d/%m/%Y')}.\n"
-            f"Volte amanhã no site para saber o próximo!"
+            f"Volte no dia da contagem para saber o próximo!"
         )
     if dias_restantes == 7:
         return (
@@ -597,7 +597,6 @@ def render_bloco_pessoas_dia(
     placeholder_texto: str,
     btn_texto: str,
     salvo_sucesso: bool,
-    dia_query: str,
 ) -> str:
     demais = [n for n in todos_nomes if n.lower() != nome_usuario.lower()]
     rows = db.execute(
@@ -634,7 +633,6 @@ def render_bloco_pessoas_dia(
         if salvo_sucesso
         else ""
     )
-    action_url = url_for("painel", dia=dia_query) if dia_query else url_for("painel")
 
     return f"""
     <div class="caixinha-box" id="{html_lib.escape(acao_nome)}Box">
@@ -644,7 +642,7 @@ def render_bloco_pessoas_dia(
       </div>
       <p class="caixinha-sub">{html_lib.escape(sub_texto)}</p>
       {aviso_salvo}
-      <form method="post" action="{action_url}">
+      <form method="post" action="{url_for('painel')}">
         <input type="hidden" name="acao" value="{html_lib.escape(acao_nome, quote=True)}" />
         {''.join(cards_html)}
         <button type="submit" class="btn-caixinha">{html_lib.escape(btn_texto)}</button>
@@ -653,7 +651,7 @@ def render_bloco_pessoas_dia(
     """
 
 
-def render_bloco_caixinha_dia4(db, user_id: int, salvo_sucesso: bool, dia_query: str) -> str:
+def render_bloco_caixinha_dia4(db, user_id: int, salvo_sucesso: bool) -> str:
     row = db.execute(
         "SELECT p1, p2, p3, p4, atualizado_em FROM respostas_dia4 WHERE usuario_id = ?",
         (user_id,),
@@ -692,8 +690,6 @@ def render_bloco_caixinha_dia4(db, user_id: int, salvo_sucesso: bool, dia_query:
         else ""
     )
 
-    action_url = url_for("painel", dia=dia_query) if dia_query else url_for("painel")
-
     return f"""
     <div class="caixinha-box" id="caixinhaDia4">
       <div class="caixinha-header">
@@ -704,7 +700,7 @@ def render_bloco_caixinha_dia4(db, user_id: int, salvo_sucesso: bool, dia_query:
         Responda aqui mesmo no site. Suas respostas ficam salvas para puxarmos assunto na noite do dia 24.
       </p>
       {aviso_salvo}
-      <form method="post" action="{action_url}">
+      <form method="post" action="{url_for('painel')}">
         <input type="hidden" name="acao" value="salvar_dia4" />
         {''.join(campos_html)}
         <button type="submit" class="btn-caixinha">💾 Salvar minhas respostas</button>
@@ -713,7 +709,7 @@ def render_bloco_caixinha_dia4(db, user_id: int, salvo_sucesso: bool, dia_query:
     """
 
 
-def render_bloco_dia3_ideia_natal(db, user_id: int, salvo_sucesso: bool, dia_query: str) -> str:
+def render_bloco_dia3_ideia_natal(db, user_id: int, salvo_sucesso: bool) -> str:
     row = db.execute(
         "SELECT ideia, atualizado_em FROM ideias_natal_dia3 WHERE usuario_id = ?",
         (user_id,),
@@ -726,7 +722,6 @@ def render_bloco_dia3_ideia_natal(db, user_id: int, salvo_sucesso: bool, dia_que
         if salvo_sucesso
         else ""
     )
-    action_url = url_for("painel", dia=dia_query) if dia_query else url_for("painel")
 
     return f"""
     <div class="caixinha-box" id="blocoDia3">
@@ -738,7 +733,7 @@ def render_bloco_dia3_ideia_natal(db, user_id: int, salvo_sucesso: bool, dia_que
         Fiquei sem ideia do que fazer no dia 3. Tem alguma ideia de algo para fazermos no Natal? Escreva aqui:
       </p>
       {aviso_salvo}
-      <form method="post" action="{action_url}">
+      <form method="post" action="{url_for('painel')}">
         <input type="hidden" name="acao" value="salvar_ideia_dia3" />
         <div class="pergunta-card">
           <label for="campoIdeiaNatal">Sua ideia para o dia do Natal</label>
@@ -1307,7 +1302,7 @@ def render_bloco_memoria_dia2(todos_nomes: list[str]) -> str:
 
             const verso = document.createElement("span");
             verso.className = "carta-verso";
-            verso.textContent = "🎄";
+            verso.textContent = "❄️";
 
             const frente = document.createElement("span");
             frente.className = "carta-frente";
@@ -1364,18 +1359,20 @@ BASE_HTML = """<!DOCTYPE html>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-1: #16080c;
-      --bg-2: #071a14;
-      --card: rgba(20, 15, 20, 0.88);
-      --card-border: rgba(251, 191, 36, 0.30);
-      --inner: rgba(255, 255, 255, 0.045);
+      --bg-1: #061121;
+      --bg-2: #0a2342;
+      --snow-glow: rgba(186, 230, 253, 0.22);
+      --card: rgba(11, 24, 44, 0.88);
+      --card-border: rgba(186, 230, 253, 0.30);
+      --inner: rgba(240, 249, 255, 0.055);
       --gold: #fbbf24;
+      --ice: #bae6fd;
       --gold-soft: rgba(251, 191, 36, 0.16);
       --crimson: #e11d48;
       --crimson-hover: #be123c;
       --pine: #10b981;
-      --text: #fffbeb;
-      --muted: #dfd2c0;
+      --text: #f0f9ff;
+      --muted: #cbd5e1;
     }
 
     * { box-sizing: border-box; }
@@ -1383,13 +1380,13 @@ BASE_HTML = """<!DOCTYPE html>
     body {
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
       background:
-        radial-gradient(circle at 18% 14%, rgba(225, 29, 72, 0.25), transparent 42%),
-        radial-gradient(circle at 82% 18%, rgba(16, 185, 129, 0.22), transparent 44%),
-        radial-gradient(circle at 50% 92%, rgba(251, 191, 36, 0.14), transparent 52%),
-        linear-gradient(165deg, var(--bg-1), var(--bg-2));
+        radial-gradient(circle at 20% 12%, rgba(125, 211, 252, 0.22), transparent 44%),
+        radial-gradient(circle at 82% 18%, rgba(56, 189, 248, 0.16), transparent 46%),
+        radial-gradient(circle at 50% 95%, rgba(224, 242, 254, 0.14), transparent 55%),
+        linear-gradient(170deg, var(--bg-1), var(--bg-2));
       color: var(--text);
       margin: 0;
-      padding: 28px 16px 130px 16px;
+      padding: 28px 16px 145px 16px;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -1400,26 +1397,26 @@ BASE_HTML = """<!DOCTYPE html>
 
     body.tema-dia1 .box {
       border-color: rgba(251, 191, 36, 0.65);
-      box-shadow: 0 28px 70px rgba(251, 191, 36, 0.14), 0 26px 65px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 28px 70px rgba(125, 211, 252, 0.14), 0 26px 65px rgba(0, 0, 0, 0.72);
     }
 
     body.tema-natal {
       background:
-        radial-gradient(circle at 15% 15%, rgba(251, 191, 36, 0.28), transparent 45%),
-        radial-gradient(circle at 85% 18%, rgba(225, 29, 72, 0.3), transparent 45%),
-        radial-gradient(circle at 50% 88%, rgba(16, 185, 129, 0.26), transparent 52%),
-        linear-gradient(165deg, #240912, #072219);
+        radial-gradient(circle at 18% 14%, rgba(186, 230, 253, 0.24), transparent 45%),
+        radial-gradient(circle at 82% 18%, rgba(251, 191, 36, 0.18), transparent 45%),
+        radial-gradient(circle at 50% 90%, rgba(56, 189, 248, 0.22), transparent 55%),
+        linear-gradient(170deg, #07162c, #0d2b4e);
     }
 
     body.tema-natal .box {
-      border-color: rgba(251, 191, 36, 0.75);
-      box-shadow: 0 0 42px rgba(251, 191, 36, 0.22), 0 26px 65px rgba(0, 0, 0, 0.75);
+      border-color: rgba(251, 191, 36, 0.72);
+      box-shadow: 0 0 42px rgba(186, 230, 253, 0.2), 0 26px 65px rgba(0, 0, 0, 0.75);
       animation: pulsoFestivo 3s infinite alternate ease-in-out;
     }
 
     @keyframes pulsoFestivo {
-      0% { box-shadow: 0 0 28px rgba(251, 191, 36, 0.18), 0 26px 65px rgba(0, 0, 0, 0.72); }
-      100% { box-shadow: 0 0 48px rgba(251, 191, 36, 0.34), 0 26px 65px rgba(0, 0, 0, 0.72); }
+      0% { box-shadow: 0 0 26px rgba(186, 230, 253, 0.16), 0 26px 65px rgba(0, 0, 0, 0.72); }
+      100% { box-shadow: 0 0 46px rgba(251, 191, 36, 0.28), 0 26px 65px rgba(0, 0, 0, 0.72); }
     }
 
     .cenario-natal {
@@ -1432,18 +1429,18 @@ BASE_HTML = """<!DOCTYPE html>
 
     .floco {
       position: absolute;
-      top: -20px;
-      color: rgba(255, 255, 255, 0.75);
+      top: -24px;
+      color: rgba(224, 242, 254, 0.88);
       user-select: none;
       animation: cairNeve linear infinite;
-      filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35));
+      filter: drop-shadow(0 0 7px rgba(186, 230, 253, 0.55));
     }
 
     @keyframes cairNeve {
       0% { transform: translate3d(0, -24px, 0) rotate(0deg); opacity: 0; }
-      12% { opacity: 0.85; }
-      88% { opacity: 0.85; }
-      100% { transform: translate3d(38px, 105vh, 0) rotate(220deg); opacity: 0; }
+      10% { opacity: 0.92; }
+      90% { opacity: 0.9; }
+      100% { transform: translate3d(44px, 106vh, 0) rotate(240deg); opacity: 0; }
     }
 
     .luzes-topo {
@@ -1458,7 +1455,7 @@ BASE_HTML = """<!DOCTYPE html>
       padding: 0 18px;
       pointer-events: none;
       z-index: 2;
-      background: linear-gradient(180deg, rgba(0,0,0,0.45), transparent);
+      background: linear-gradient(180deg, rgba(2, 8, 20, 0.55), transparent);
     }
 
     .lampada {
@@ -1475,7 +1472,7 @@ BASE_HTML = """<!DOCTYPE html>
     }
 
     .lampada:nth-child(3n+1) { background: #fbbf24; box-shadow: 0 0 10px #fbbf24; animation-delay: 0s; }
-    .lampada:nth-child(3n+2) { background: #fb7185; box-shadow: 0 0 10px #fb7185; animation-delay: 0.5s; }
+    .lampada:nth-child(3n+2) { background: #7dd3fc; box-shadow: 0 0 10px #7dd3fc; animation-delay: 0.5s; }
     .lampada:nth-child(3n)   { background: #34d399; box-shadow: 0 0 10px #34d399; animation-delay: 1s; }
 
     @keyframes piscar {
@@ -1488,10 +1485,10 @@ BASE_HTML = """<!DOCTYPE html>
       left: 0;
       right: 0;
       bottom: 0;
-      height: 135px;
+      height: 155px;
       pointer-events: none;
       z-index: 0;
-      opacity: 0.78;
+      opacity: 0.92;
     }
 
     .arvores-rodape svg {
@@ -1510,7 +1507,7 @@ BASE_HTML = """<!DOCTYPE html>
       max-width: 540px;
       width: 100%;
       padding: 28px 24px;
-      box-shadow: 0 26px 65px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      box-shadow: 0 26px 65px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(224, 242, 254, 0.14);
     }
 
     .top-bar {
@@ -1526,9 +1523,9 @@ BASE_HTML = """<!DOCTYPE html>
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      background: var(--gold-soft);
-      border: 1px solid rgba(251, 191, 36, 0.34);
-      color: var(--gold);
+      background: rgba(125, 211, 252, 0.14);
+      border: 1px solid rgba(186, 230, 253, 0.36);
+      color: var(--ice);
       font-size: 0.74rem;
       font-weight: 700;
       letter-spacing: 0.04em;
@@ -1549,7 +1546,7 @@ BASE_HTML = """<!DOCTYPE html>
       background: var(--inner);
       padding: 5px 11px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(186, 230, 253, 0.14);
     }
 
     h1 {
@@ -1581,17 +1578,17 @@ BASE_HTML = """<!DOCTYPE html>
       width: 100%;
       padding: 13px 14px;
       border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(186, 230, 253, 0.2);
       font-size: 0.98rem;
       font-family: inherit;
-      background: rgba(9, 11, 15, 0.78);
+      background: rgba(5, 13, 27, 0.82);
       color: var(--text);
     }
 
     input:focus {
       outline: none;
-      border-color: var(--gold);
-      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.18);
+      border-color: var(--ice);
+      box-shadow: 0 0 0 3px rgba(125, 211, 252, 0.2);
     }
 
     button {
@@ -1618,15 +1615,15 @@ BASE_HTML = """<!DOCTYPE html>
     .card-frase-wrap {
       margin-top: 14px;
       border-radius: 16px;
-      background: linear-gradient(155deg, rgba(251, 191, 36, 0.14), rgba(225, 29, 72, 0.1));
-      border: 1px solid rgba(251, 191, 36, 0.42);
+      background: linear-gradient(155deg, rgba(125, 211, 252, 0.14), rgba(251, 191, 36, 0.08));
+      border: 1px solid rgba(186, 230, 253, 0.38);
       overflow: hidden;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
     .card-frase-wrap:has(.card-frase-gatilho.aberto) {
-      border-color: rgba(251, 191, 36, 0.72);
-      box-shadow: 0 10px 26px rgba(251, 191, 36, 0.12);
+      border-color: rgba(186, 230, 253, 0.72);
+      box-shadow: 0 10px 26px rgba(125, 211, 252, 0.14);
     }
 
     .card-frase-gatilho {
@@ -1641,17 +1638,17 @@ BASE_HTML = """<!DOCTYPE html>
       justify-content: space-between;
       gap: 10px;
       text-align: left;
-      color: #fffbeb;
+      color: var(--text);
     }
 
     .card-frase-gatilho:hover {
-      background: rgba(251, 191, 36, 0.1);
+      background: rgba(186, 230, 253, 0.1);
       transform: none;
     }
 
     .card-frase-gatilho.aberto {
-      background: rgba(251, 191, 36, 0.08);
-      border-bottom: 1px solid rgba(251, 191, 36, 0.22);
+      background: rgba(186, 230, 253, 0.08);
+      border-bottom: 1px solid rgba(186, 230, 253, 0.22);
     }
 
     .card-frase-esq {
@@ -1682,11 +1679,11 @@ BASE_HTML = """<!DOCTYPE html>
     .card-frase-acao {
       font-size: 0.78rem;
       font-weight: 700;
-      color: #fde68a;
-      background: rgba(0, 0, 0, 0.35);
+      color: #e0f2fe;
+      background: rgba(2, 8, 20, 0.45);
       padding: 5px 10px;
       border-radius: 999px;
-      border: 1px solid rgba(251, 191, 36, 0.35);
+      border: 1px solid rgba(186, 230, 253, 0.35);
       white-space: nowrap;
     }
 
@@ -1710,11 +1707,11 @@ BASE_HTML = """<!DOCTYPE html>
     .card-frase-texto {
       padding: 12px 14px;
       border-radius: 12px;
-      background: rgba(10, 12, 16, 0.68);
-      border: 1px solid rgba(251, 191, 36, 0.25);
+      background: rgba(5, 13, 27, 0.72);
+      border: 1px solid rgba(186, 230, 253, 0.24);
       font-size: 0.92rem;
       line-height: 1.55;
-      color: #fffbeb;
+      color: var(--text);
       font-style: italic;
     }
 
@@ -1722,8 +1719,8 @@ BASE_HTML = """<!DOCTYPE html>
       margin-top: 16px;
       padding: 16px;
       border-radius: 16px;
-      background: linear-gradient(160deg, rgba(251, 191, 36, 0.12), rgba(16, 185, 129, 0.08));
-      border: 1px solid rgba(251, 191, 36, 0.34);
+      background: linear-gradient(160deg, rgba(125, 211, 252, 0.12), rgba(16, 185, 129, 0.08));
+      border: 1px solid rgba(186, 230, 253, 0.34);
     }
 
     .sete-erros-header {
@@ -1747,14 +1744,14 @@ BASE_HTML = """<!DOCTYPE html>
       padding: 7px 12px;
       font-size: 0.8rem;
       border-radius: 999px;
-      background: linear-gradient(135deg, #d97706, #b45309);
-      border: 1px solid rgba(254, 240, 138, 0.55);
-      color: #fffbeb;
-      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.35);
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      border: 1px solid rgba(186, 230, 253, 0.55);
+      color: #f0f9ff;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
     }
 
     .btn-tela-cheia:hover {
-      background: linear-gradient(135deg, #f59e0b, #d97706);
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
     }
 
     .sete-erros-tag {
@@ -1767,7 +1764,7 @@ BASE_HTML = """<!DOCTYPE html>
 
     .sete-erros-msg {
       font-size: 0.86rem;
-      color: #fde68a;
+      color: #e0f2fe;
       margin-bottom: 12px;
       line-height: 1.4;
     }
@@ -1785,8 +1782,8 @@ BASE_HTML = """<!DOCTYPE html>
     }
 
     .painel-foto {
-      background: rgba(10, 12, 16, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(5, 13, 27, 0.68);
+      border: 1px solid rgba(186, 230, 253, 0.14);
       border-radius: 12px;
       padding: 8px;
     }
@@ -1854,7 +1851,7 @@ BASE_HTML = """<!DOCTYPE html>
       width: 100vw;
       height: 100vh;
       z-index: 99999;
-      background: rgba(7, 9, 13, 0.96);
+      background: rgba(4, 11, 22, 0.96);
       backdrop-filter: blur(10px);
       padding: 16px;
       flex-direction: column;
@@ -1891,7 +1888,7 @@ BASE_HTML = """<!DOCTYPE html>
       width: 100%;
       max-width: 820px;
       font-size: 0.9rem;
-      color: #fde68a;
+      color: #e0f2fe;
       margin-bottom: 10px;
       text-align: center;
     }
@@ -1905,7 +1902,7 @@ BASE_HTML = """<!DOCTYPE html>
       width: 100%;
       height: auto;
       border-radius: 12px;
-      border: 1px solid rgba(251, 191, 36, 0.45);
+      border: 1px solid rgba(186, 230, 253, 0.45);
       display: block;
     }
 
@@ -1913,7 +1910,7 @@ BASE_HTML = """<!DOCTYPE html>
       margin-top: 16px;
       padding: 16px;
       border-radius: 16px;
-      background: linear-gradient(145deg, rgba(251, 191, 36, 0.2), rgba(225, 29, 72, 0.16));
+      background: linear-gradient(145deg, rgba(125, 211, 252, 0.18), rgba(251, 191, 36, 0.14));
       border: 1px solid rgba(251, 191, 36, 0.55);
     }
 
@@ -1923,8 +1920,8 @@ BASE_HTML = """<!DOCTYPE html>
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: #fde68a;
-      background: rgba(0, 0, 0, 0.35);
+      color: #e0f2fe;
+      background: rgba(2, 8, 20, 0.45);
       padding: 4px 10px;
       border-radius: 999px;
       margin-bottom: 8px;
@@ -1942,15 +1939,15 @@ BASE_HTML = """<!DOCTYPE html>
       margin: 0;
       font-size: 0.88rem;
       line-height: 1.5;
-      color: #fffbeb;
+      color: var(--text);
     }
 
     .caixinha-box {
       margin-top: 16px;
       padding: 16px;
       border-radius: 16px;
-      background: linear-gradient(160deg, rgba(251, 191, 36, 0.11), rgba(225, 29, 72, 0.08));
-      border: 1px solid rgba(251, 191, 36, 0.35);
+      background: linear-gradient(160deg, rgba(125, 211, 252, 0.12), rgba(225, 29, 72, 0.08));
+      border: 1px solid rgba(186, 230, 253, 0.34);
     }
 
     .caixinha-header {
@@ -1986,12 +1983,12 @@ BASE_HTML = """<!DOCTYPE html>
       margin-bottom: 12px;
       padding: 11px 12px;
       border-radius: 12px;
-      background: rgba(10, 12, 16, 0.58);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(5, 13, 27, 0.62);
+      border: 1px solid rgba(186, 230, 253, 0.12);
     }
 
     .pergunta-card label {
-      color: #fffbeb;
+      color: var(--text);
       font-size: 0.86rem;
       margin-bottom: 7px;
     }
@@ -2053,13 +2050,13 @@ BASE_HTML = """<!DOCTYPE html>
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(251, 191, 36, 0.4);
+      background: rgba(240, 249, 255, 0.08);
+      border: 1px solid rgba(186, 230, 253, 0.4);
       box-shadow: none;
     }
 
     .btn-musica-quadrado:hover {
-      background: rgba(251, 191, 36, 0.2);
+      background: rgba(186, 230, 253, 0.2);
       transform: none;
     }
 
@@ -2071,8 +2068,8 @@ BASE_HTML = """<!DOCTYPE html>
     .natal-secao {
       padding: 15px;
       border-radius: 16px;
-      background: rgba(10, 12, 16, 0.68);
-      border: 1px solid rgba(251, 191, 36, 0.32);
+      background: rgba(5, 13, 27, 0.72);
+      border: 1px solid rgba(186, 230, 253, 0.32);
     }
 
     .natal-titulo {
@@ -2087,8 +2084,8 @@ BASE_HTML = """<!DOCTYPE html>
     .recado-item {
       padding: 9px 11px;
       border-radius: 10px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(240, 249, 255, 0.06);
+      border: 1px solid rgba(186, 230, 253, 0.12);
       font-size: 0.9rem;
       line-height: 1.45;
       margin-bottom: 8px;
@@ -2111,8 +2108,8 @@ BASE_HTML = """<!DOCTYPE html>
       margin-top: 16px;
       padding: 16px;
       border-radius: 16px;
-      background: linear-gradient(160deg, rgba(225, 29, 72, 0.13), rgba(16, 185, 129, 0.08));
-      border: 1px solid rgba(251, 191, 36, 0.35);
+      background: linear-gradient(160deg, rgba(225, 29, 72, 0.13), rgba(125, 211, 252, 0.1));
+      border: 1px solid rgba(186, 230, 253, 0.34);
     }
 
     .sorteio-header {
@@ -2134,11 +2131,11 @@ BASE_HTML = """<!DOCTYPE html>
 
     .sorteio-status {
       font-size: 0.78rem;
-      color: #fde68a;
-      background: rgba(0, 0, 0, 0.35);
+      color: #e0f2fe;
+      background: rgba(2, 8, 20, 0.45);
       padding: 4px 10px;
       border-radius: 999px;
-      border: 1px solid rgba(251, 191, 36, 0.25);
+      border: 1px solid rgba(186, 230, 253, 0.25);
     }
 
     .roleta-palco {
@@ -2147,8 +2144,8 @@ BASE_HTML = """<!DOCTYPE html>
       gap: 16px;
       padding: 16px;
       border-radius: 14px;
-      background: rgba(10, 12, 16, 0.68);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(5, 13, 27, 0.72);
+      border: 1px solid rgba(186, 230, 253, 0.14);
       transition: border-color 0.25s, box-shadow 0.25s;
     }
 
@@ -2175,7 +2172,7 @@ BASE_HTML = """<!DOCTYPE html>
       border-radius: 18px;
       overflow: hidden;
       border: 2px solid var(--gold);
-      background: rgba(251, 191, 36, 0.12);
+      background: rgba(125, 211, 252, 0.12);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -2203,7 +2200,7 @@ BASE_HTML = """<!DOCTYPE html>
       font-size: 2rem;
       font-weight: 700;
       color: var(--gold);
-      background: radial-gradient(circle at 30% 25%, rgba(225, 29, 72, 0.45), rgba(16, 185, 129, 0.25));
+      background: radial-gradient(circle at 30% 25%, rgba(225, 29, 72, 0.45), rgba(56, 189, 248, 0.25));
     }
 
     .roleta-info {
@@ -2246,9 +2243,9 @@ BASE_HTML = """<!DOCTYPE html>
       margin-top: 6px;
       padding: 4px 10px;
       border-radius: 999px;
-      background: rgba(251, 191, 36, 0.14);
-      border: 1px solid rgba(251, 191, 36, 0.38);
-      color: #fde68a;
+      background: rgba(125, 211, 252, 0.14);
+      border: 1px solid rgba(186, 230, 253, 0.38);
+      color: #e0f2fe;
       font-size: 0.76rem;
       font-weight: 600;
     }
@@ -2273,7 +2270,7 @@ BASE_HTML = """<!DOCTYPE html>
       opacity: 0.65;
       cursor: not-allowed;
       transform: none;
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(240, 249, 255, 0.1);
       color: #a7f3d0;
       border: 1px solid rgba(52, 211, 153, 0.35);
       box-shadow: none;
@@ -2283,8 +2280,8 @@ BASE_HTML = """<!DOCTYPE html>
       margin-top: 16px;
       padding: 16px;
       border-radius: 16px;
-      background: linear-gradient(160deg, rgba(16, 185, 129, 0.12), rgba(251, 191, 36, 0.08));
-      border: 1px solid rgba(251, 191, 36, 0.32);
+      background: linear-gradient(160deg, rgba(125, 211, 252, 0.12), rgba(16, 185, 129, 0.08));
+      border: 1px solid rgba(186, 230, 253, 0.32);
     }
 
     .memoria-header {
@@ -2313,15 +2310,15 @@ BASE_HTML = """<!DOCTYPE html>
       font-size: 0.76rem;
       font-weight: 600;
       color: var(--text);
-      background: rgba(0, 0, 0, 0.35);
+      background: rgba(2, 8, 20, 0.45);
       padding: 4px 10px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(186, 230, 253, 0.16);
     }
 
     .memoria-status-msg {
       font-size: 0.86rem;
-      color: #fde68a;
+      color: #e0f2fe;
       margin-bottom: 12px;
       line-height: 1.4;
     }
@@ -2343,8 +2340,8 @@ BASE_HTML = """<!DOCTYPE html>
       padding: 6px;
       height: 104px;
       border-radius: 12px;
-      border: 1px solid rgba(251, 191, 36, 0.25);
-      background: linear-gradient(145deg, rgba(225, 29, 72, 0.28), rgba(12, 59, 44, 0.55));
+      border: 1px solid rgba(186, 230, 253, 0.28);
+      background: linear-gradient(145deg, rgba(14, 116, 144, 0.34), rgba(12, 59, 44, 0.55));
       box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
       display: flex;
       align-items: center;
@@ -2354,7 +2351,7 @@ BASE_HTML = """<!DOCTYPE html>
     }
 
     .carta-memoria:hover {
-      background: linear-gradient(145deg, rgba(225, 29, 72, 0.38), rgba(16, 185, 129, 0.45));
+      background: linear-gradient(145deg, rgba(2, 132, 199, 0.42), rgba(16, 185, 129, 0.45));
       transform: translateY(-2px);
     }
 
@@ -2375,8 +2372,8 @@ BASE_HTML = """<!DOCTYPE html>
 
     .carta-memoria.virada,
     .carta-memoria.combinada {
-      background: rgba(12, 16, 22, 0.92);
-      border-color: rgba(251, 191, 36, 0.6);
+      background: rgba(5, 13, 27, 0.92);
+      border-color: rgba(186, 230, 253, 0.65);
     }
 
     .carta-memoria.combinada {
@@ -2399,7 +2396,7 @@ BASE_HTML = """<!DOCTYPE html>
       height: 56px;
       border-radius: 10px;
       object-fit: cover;
-      border: 1px solid rgba(251, 191, 36, 0.45);
+      border: 1px solid rgba(186, 230, 253, 0.45);
     }
 
     .carta-inicial {
@@ -2413,8 +2410,8 @@ BASE_HTML = """<!DOCTYPE html>
       font-size: 1.35rem;
       font-weight: 700;
       color: var(--gold);
-      background: rgba(251, 191, 36, 0.14);
-      border: 1px solid rgba(251, 191, 36, 0.35);
+      background: rgba(125, 211, 252, 0.14);
+      border: 1px solid rgba(186, 230, 253, 0.35);
     }
 
     .carta-nome {
@@ -2432,36 +2429,36 @@ BASE_HTML = """<!DOCTYPE html>
     .btn-memoria {
       padding: 10px 14px;
       font-size: 0.86rem;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(251, 191, 36, 0.3);
+      background: rgba(240, 249, 255, 0.08);
+      border: 1px solid rgba(186, 230, 253, 0.32);
       box-shadow: none;
     }
 
-    .btn-memoria:hover { background: rgba(251, 191, 36, 0.18); }
+    .btn-memoria:hover { background: rgba(186, 230, 253, 0.18); }
 
     .card-msg {
       margin-top: 16px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.025));
-      border: 1px solid rgba(251, 191, 36, 0.24);
+      background: linear-gradient(180deg, rgba(240, 249, 255, 0.07), rgba(125, 211, 252, 0.03));
+      border: 1px solid rgba(186, 230, 253, 0.25);
       border-left: 4px solid var(--gold);
       padding: 16px 18px;
       border-radius: 14px;
       white-space: pre-line;
       line-height: 1.62;
       font-size: 0.96rem;
-      color: #fffbeb;
+      color: var(--text);
     }
 
     body.tema-dia1 .card-msg {
       border-color: rgba(251, 191, 36, 0.55);
       border-left-color: #fb7185;
-      background: linear-gradient(160deg, rgba(251, 191, 36, 0.12), rgba(225, 29, 72, 0.08));
+      background: linear-gradient(160deg, rgba(125, 211, 252, 0.12), rgba(225, 29, 72, 0.08));
     }
 
     body.tema-natal .card-msg {
       border-color: rgba(251, 191, 36, 0.65);
       border-left-color: #34d399;
-      background: linear-gradient(160deg, rgba(251, 191, 36, 0.14), rgba(16, 185, 129, 0.1));
+      background: linear-gradient(160deg, rgba(125, 211, 252, 0.14), rgba(16, 185, 129, 0.1));
     }
 
     .aviso-volte {
@@ -2476,61 +2473,13 @@ BASE_HTML = """<!DOCTYPE html>
       font-weight: 500;
     }
 
-    .preview-box {
-      margin-top: 16px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: var(--inner);
-      border: 1px dashed rgba(251, 191, 36, 0.3);
-    }
-
-    .preview-title {
-      font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--gold);
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-
-    .preview-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .preview-links a {
-      font-size: 0.78rem;
-      padding: 4px 9px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .preview-links a:hover, .preview-links a.ativo {
-      background: var(--gold-soft);
-      color: var(--gold);
-      border-color: rgba(251, 191, 36, 0.45);
-    }
-
-    .erro {
-      margin-top: 12px;
-      padding: 11px 13px;
-      border-radius: 10px;
-      background: rgba(225, 29, 72, 0.16);
-      border: 1px solid rgba(251, 113, 133, 0.35);
-      color: #fecdd3;
-      font-size: 0.88rem;
-    }
-
     .nav-links {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-top: 18px;
       padding-top: 14px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      border-top: 1px solid rgba(186, 230, 253, 0.12);
       font-size: 0.88rem;
       color: var(--muted);
     }
@@ -2555,25 +2504,30 @@ BASE_HTML = """<!DOCTYPE html>
   <div class="cenario-natal" id="cenarioNeve" aria-hidden="true"></div>
 
   <div class="arvores-rodape" aria-hidden="true">
-    <svg viewBox="0 0 1440 160" preserveAspectRatio="none">
-      <path d="M0,130 Q360,108 720,128 T1440,122 L1440,160 L0,160 Z" fill="rgba(226, 232, 240, 0.14)" />
-      <g fill="#0c3b2c">
-        <polygon points="90,132 125,52 160,132" />
-        <polygon points="96,105 125,36 154,105" />
-        <polygon points="210,134 238,74 266,134" />
-        <polygon points="560,134 586,78 612,134" />
-        <polygon points="870,134 898,72 926,134" />
-        <polygon points="1180,132 1212,56 1244,132" />
-        <polygon points="1186,104 1212,38 1238,104" />
-        <polygon points="1310,134 1340,66 1370,134" />
+    <svg viewBox="0 0 1440 180" preserveAspectRatio="none">
+      <path d="M0,148 Q360,124 720,146 T1440,138 L1440,180 L0,180 Z" fill="rgba(224, 242, 254, 0.24)" />
+      <g fill="#083344">
+        <polygon points="35,152 66,76 97,152" />
+        <polygon points="41,124 66,58 91,124" />
+        <polygon points="105,152 140,56 175,152" />
+        <polygon points="112,120 140,36 168,120" />
+        <polygon points="220,154 248,86 276,154" />
+        <polygon points="370,154 396,94 422,154" />
+        <polygon points="560,154 588,82 616,154" />
+        <polygon points="850,154 878,84 906,154" />
+        <polygon points="1030,154 1058,92 1086,154" />
+        <polygon points="1165,152 1198,60 1231,152" />
+        <polygon points="1172,122 1198,40 1224,122" />
+        <polygon points="1285,154 1316,74 1347,154" />
+        <polygon points="1355,154 1384,88 1413,154" />
       </g>
       <g>
-        <circle cx="118" cy="84" r="3.5" fill="#fbbf24" />
-        <circle cx="136" cy="96" r="3.5" fill="#fb7185" />
-        <circle cx="125" cy="58" r="3.5" fill="#38bdf8" />
-        <circle cx="1206" cy="82" r="3.5" fill="#fbbf24" />
-        <circle cx="1222" cy="98" r="3.5" fill="#fb7185" />
-        <circle cx="1335" cy="94" r="3.5" fill="#fbbf24" />
+        <circle cx="132" cy="96" r="3.5" fill="#fbbf24" />
+        <circle cx="148" cy="112" r="3.5" fill="#7dd3fc" />
+        <circle cx="140" cy="64" r="3.5" fill="#34d399" />
+        <circle cx="1192" cy="94" r="3.5" fill="#fbbf24" />
+        <circle cx="1208" cy="110" r="3.5" fill="#7dd3fc" />
+        <circle cx="1312" cy="108" r="3.5" fill="#fbbf24" />
       </g>
     </svg>
   </div>
@@ -2585,15 +2539,15 @@ BASE_HTML = """<!DOCTYPE html>
       const container = document.getElementById("cenarioNeve");
       if (!container) return;
       const ehNatal = document.body.classList.contains("tema-natal");
-      const totalFlocos = ehNatal ? 42 : 26;
+      const totalFlocos = ehNatal ? 68 : 48;
       for (let i = 0; i < totalFlocos; i++) {
         const floco = document.createElement("div");
         floco.className = "floco";
-        floco.textContent = ehNatal ? (i % 4 === 0 ? "✨" : (i % 2 === 0 ? "❄" : "•")) : (i % 3 === 0 ? "❄" : "•");
-        floco.style.left = ((i * 3.9 + (i % 5) * 2.1) % 100) + "%";
-        floco.style.fontSize = (10 + (i % 4) * 4) + "px";
-        floco.style.animationDuration = ((ehNatal ? 5 : 7) + (i % 6) * 1.6) + "s";
-        floco.style.animationDelay = ((i * 0.7) % 7) + "s";
+        floco.textContent = ehNatal ? (i % 5 === 0 ? "✨" : (i % 2 === 0 ? "❄" : "•")) : (i % 2 === 0 ? "❄" : "•");
+        floco.style.left = ((i * 2.9 + (i % 7) * 1.7) % 100) + "%";
+        floco.style.fontSize = (9 + (i % 4) * 4) + "px";
+        floco.style.animationDuration = ((ehNatal ? 5 : 6.5) + (i % 6) * 1.4) + "s";
+        floco.style.animationDelay = ((i * 0.45) % 7) + "s";
         container.appendChild(floco);
       }
     })();
@@ -2629,7 +2583,7 @@ def index():
 
     html = f"""
     <div class="top-bar">
-      <div class="badge">✨ Natal da Casa da Cibele</div>
+      <div class="badge">❄️ Natal da Casa da Cibele</div>
       <div class="date-pill">24/12/2026</div>
     </div>
     <h1>Convocação Oficial</h1>
@@ -2685,7 +2639,6 @@ def painel():
         return redirect(url_for("index"))
 
     todos = [r["nome"] for r in db.execute("SELECT nome FROM usuarios ORDER BY id").fetchall()]
-    dia_param = request.args.get("dia", "").strip()
     salvo_sucesso = False
 
     if request.method == "POST":
@@ -2733,10 +2686,14 @@ def painel():
     data_contagem = data_atual_contagem()
     restantes_real = (DATA_NATAL - data_contagem).days
 
-    simulado = False
+    # Liberação estrita: só libera o dia atual ou dias anteriores já alcançados (nunca dias futuros)
+    dia_param = request.args.get("dia", "").strip()
     if dia_param.isdigit():
-        restantes = int(dia_param)
-        simulado = True
+        dia_solicitado = int(dia_param)
+        if restantes_real > 7:
+            restantes = restantes_real
+        else:
+            restantes = max(min(dia_solicitado, 7), restantes_real)
     else:
         restantes = restantes_real
 
@@ -2763,12 +2720,11 @@ def painel():
             placeholder_texto="Escreva uma qualidade...",
             btn_texto="💾 Salvar qualidades",
             salvo_sucesso=salvo_sucesso,
-            dia_query=dia_param,
         )
     elif restantes == 4:
-        bloco_interativo = render_bloco_caixinha_dia4(db, user_id, salvo_sucesso, dia_param)
+        bloco_interativo = render_bloco_caixinha_dia4(db, user_id, salvo_sucesso)
     elif restantes == 3:
-        bloco_interativo = render_bloco_dia3_ideia_natal(db, user_id, salvo_sucesso, dia_param)
+        bloco_interativo = render_bloco_dia3_ideia_natal(db, user_id, salvo_sucesso)
     elif restantes == 2:
         bloco_interativo = render_bloco_memoria_dia2(todos)
     elif restantes == 1:
@@ -2780,13 +2736,7 @@ def painel():
 
     subtitulo = "👑 Anfitriã Oficial" if is_anfitria else "🎄 Família"
     badge_extra = " badge-anfitria" if is_anfitria else ""
-    rotulo_dia = f"Prévia: faltam {restantes}d" if simulado else f"Faltam {max(restantes, 0)}d"
-
-    botoes_dia = []
-    for d in [8, 7, 6, 5, 4, 3, 2, 1, 0]:
-        classe_ativa = " class='ativo'" if (simulado and restantes == d) else ""
-        label_d = "Hoje (real)" if (not simulado and d == restantes_real) else f"Dia {d}"
-        botoes_dia.append(f"<a href='{url_for('painel', dia=d)}'{classe_ativa}>{label_d}</a>")
+    rotulo_dia = f"Faltam {max(restantes, 0)}d"
 
     html = f"""
     <div class="top-bar">
@@ -2799,13 +2749,6 @@ def painel():
     {card_frase_html}
     {bloco_interativo}
     <div class="aviso-volte">Volte amanhã no site para saber o próximo!</div>
-    <div class="preview-box">
-      <div class="preview-title">Simular dias (teste local)</div>
-      <div class="preview-links">
-        {''.join(botoes_dia)}
-        <a href="{url_for('painel')}">Data real</a>
-      </div>
-    </div>
     <div class="nav-links">
       <span>Família reunida: {len(todos)}/5</span>
       <a href="{url_for('sair')}">Sair</a>
