@@ -8,6 +8,13 @@ from zoneinfo import ZoneInfo
 from flask import Flask, g, redirect, render_template_string, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
+try:
+    import psycopg
+    from psycopg.rows import dict_row
+except ImportError:
+    psycopg = None
+    dict_row = None
+
 app = Flask(__name__)
 app.secret_key = os.environ.get(
     "SECRET_KEY",
@@ -22,6 +29,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "natal_myfamily.db")
 FOTOS_DIR = os.path.join(BASE_DIR, "static", "fotos")
 STATIC_DIR = os.path.join(BASE_DIR, "static")
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 
 CONTAS_FIXAS = [
     {"nome": "Ju", "login": "ju.natal", "senha": "myfamilyju", "eh_anfitria": False, "foto_base": "ju"},
@@ -73,6 +81,41 @@ FRASES_CARD_POR_DIA: dict[int, list[str]] = {
 }
 
 
+def usa_postgres() -> bool:
+    return bool(DATABASE_URL)
+
+
+class ConexaoBanco:
+    def __init__(self):
+        self.is_pg = usa_postgres()
+        if self.is_pg:
+            if psycopg is None:
+                raise RuntimeError("Instale psycopg[binary] para usar DATABASE_URL com PostgreSQL.")
+            self.conn = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+        else:
+            self.conn = sqlite3.connect(DB_PATH)
+            self.conn.row_factory = sqlite3.Row
+
+    def _sql(self, query: str) -> str:
+        if self.is_pg:
+            return query.replace("?", "%s")
+        return query
+
+    def execute(self, query: str, params: tuple = ()):
+        sql = self._sql(query)
+        if self.is_pg:
+            cur = self.conn.cursor()
+            cur.execute(sql, params)
+            return cur
+        return self.conn.execute(sql, params)
+
+    def commit(self):
+        self.conn.commit()
+
+    def close(self):
+        self.conn.close()
+
+
 def agora_br() -> datetime:
     return datetime.now(TZ_BR)
 
@@ -81,10 +124,9 @@ def data_atual_contagem() -> date:
     return (agora_br() - timedelta(hours=HORA_VIRADA_DIA)).date()
 
 
-def get_db():
+def get_db() -> ConexaoBanco:
     if "db" not in g:
-        g.db = sqlite3.connect(DB_PATH)
-        g.db.row_factory = sqlite3.Row
+        g.db = ConexaoBanco()
     return g.db
 
 
@@ -141,12 +183,13 @@ def buscar_urls_sete_erros() -> tuple[str | None, str | None]:
 
 def init_db():
     os.makedirs(FOTOS_DIR, exist_ok=True)
-    db = sqlite3.connect(DB_PATH)
-    db.row_factory = sqlite3.Row
+    db = ConexaoBanco()
+    pk_col = "SERIAL PRIMARY KEY" if db.is_pg else "INTEGER PRIMARY KEY AUTOINCREMENT"
+
     db.execute(
-        """
+        f"""
         CREATE TABLE IF NOT EXISTS usuarios (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id {pk_col},
             nome TEXT NOT NULL,
             login TEXT UNIQUE NOT NULL,
             senha_hash TEXT NOT NULL,
@@ -211,7 +254,7 @@ def init_db():
     db.close()
 
 
-def sortear_se_possivel(db):
+def sortear_se_possivel(db: ConexaoBanco):
     usuarios = db.execute("SELECT id, nome, amigo_secreto FROM usuarios ORDER BY id").fetchall()
     if len(usuarios) < 2:
         return
@@ -586,7 +629,7 @@ def render_bloco_sete_erros() -> str:
 
 
 def render_bloco_pessoas_dia(
-    db,
+    db: ConexaoBanco,
     autor_id: int,
     todos_nomes: list[str],
     nome_usuario: str,
@@ -651,7 +694,7 @@ def render_bloco_pessoas_dia(
     """
 
 
-def render_bloco_caixinha_dia4(db, user_id: int, salvo_sucesso: bool) -> str:
+def render_bloco_caixinha_dia4(db: ConexaoBanco, user_id: int, salvo_sucesso: bool) -> str:
     row = db.execute(
         "SELECT p1, p2, p3, p4, atualizado_em FROM respostas_dia4 WHERE usuario_id = ?",
         (user_id,),
@@ -709,7 +752,7 @@ def render_bloco_caixinha_dia4(db, user_id: int, salvo_sucesso: bool) -> str:
     """
 
 
-def render_bloco_dia3_ideia_natal(db, user_id: int, salvo_sucesso: bool) -> str:
+def render_bloco_dia3_ideia_natal(db: ConexaoBanco, user_id: int, salvo_sucesso: bool) -> str:
     row = db.execute(
         "SELECT ideia, atualizado_em FROM ideias_natal_dia3 WHERE usuario_id = ?",
         (user_id,),
@@ -763,7 +806,7 @@ def render_bloco_dia1_vespera() -> str:
     """
 
 
-def render_bloco_natal_recebidos(db, nome_usuario: str) -> str:
+def render_bloco_natal_recebidos(db: ConexaoBanco, nome_usuario: str) -> str:
     qualidades = db.execute(
         """
         SELECT u.nome AS autor_nome, q.texto
@@ -2604,7 +2647,23 @@ def index():
     return render_template_string(BASE_HTML, conteudo=html)
 
 
-def salvar_por_pessoa(db, autor_id: int, tabela: str, todos_nomes: list[str], nome_usuario: str):
+def upsert_registro_usuario(db: ConexaoBanco, tabela: str, user_id: int, colunas: list[str], valores: list[str]):
+    agora_str = agora_br().strftime("%H:%M")
+    todas_cols = ["usuario_id"] + colunas + ["atualizado_em"]
+    placeholders = ", ".join(["?"] * len(todas_cols))
+    updates = ", ".join([f"{c} = excluded.{c}" for c in colunas + ["atualizado_em"]])
+    db.execute(
+        f"""
+        INSERT INTO {tabela} ({', '.join(todas_cols)})
+        VALUES ({placeholders})
+        ON CONFLICT(usuario_id) DO UPDATE SET
+            {updates}
+        """,
+        tuple([user_id] + valores + [agora_str]),
+    )
+
+
+def salvar_por_pessoa(db: ConexaoBanco, autor_id: int, tabela: str, todos_nomes: list[str], nome_usuario: str):
     demais = [n for n in todos_nomes if n.lower() != nome_usuario.lower()]
     agora_str = agora_br().strftime("%H:%M")
     for pessoa in demais:
@@ -2648,20 +2707,7 @@ def painel():
             p2 = request.form.get("p2", "").strip()
             p3 = request.form.get("p3", "").strip()
             p4 = request.form.get("p4", "").strip()
-            agora_str = agora_br().strftime("%H:%M")
-            db.execute(
-                """
-                INSERT INTO respostas_dia4 (usuario_id, p1, p2, p3, p4, atualizado_em)
-                VALUES (?, ?, ?, ?, ?, ?)
-                ON CONFLICT(usuario_id) DO UPDATE SET
-                    p1 = excluded.p1,
-                    p2 = excluded.p2,
-                    p3 = excluded.p3,
-                    p4 = excluded.p4,
-                    atualizado_em = excluded.atualizado_em
-                """,
-                (user_id, p1, p2, p3, p4, agora_str),
-            )
+            upsert_registro_usuario(db, "respostas_dia4", user_id, ["p1", "p2", "p3", "p4"], [p1, p2, p3, p4])
             db.commit()
             salvo_sucesso = True
         elif acao == "salvar_qualidades_dia5":
@@ -2669,24 +2715,13 @@ def painel():
             salvo_sucesso = True
         elif acao == "salvar_ideia_dia3":
             ideia_txt = request.form.get("ideia_natal", "").strip()
-            agora_str = agora_br().strftime("%H:%M")
-            db.execute(
-                """
-                INSERT INTO ideias_natal_dia3 (usuario_id, ideia, atualizado_em)
-                VALUES (?, ?, ?)
-                ON CONFLICT(usuario_id) DO UPDATE SET
-                    ideia = excluded.ideia,
-                    atualizado_em = excluded.atualizado_em
-                """,
-                (user_id, ideia_txt, agora_str),
-            )
+            upsert_registro_usuario(db, "ideias_natal_dia3", user_id, ["ideia"], [ideia_txt])
             db.commit()
             salvo_sucesso = True
 
     data_contagem = data_atual_contagem()
     restantes_real = (DATA_NATAL - data_contagem).days
 
-    # Liberação estrita: só libera o dia atual ou dias anteriores já alcançados (nunca dias futuros)
     dia_param = request.args.get("dia", "").strip()
     if dia_param.isdigit():
         dia_solicitado = int(dia_param)
